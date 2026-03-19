@@ -16,20 +16,11 @@ class MainViewModel : ViewModel() {
 
     var getname by mutableStateOf("")
 
-    fun setName(value: String) {
-        getname = value
-    }
-
     var newItemText by mutableStateOf("")
-
-    fun setNewItemText(value: String) {
-        newItemText = value
-    }
 
     val itemsList = mutableStateListOf<String>()
 
     fun addItem() {
-
         if (newItemText.trim().isNotEmpty()) {
             itemsList.add(newItemText)
             newItemText = ""

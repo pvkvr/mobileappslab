@@ -6,18 +6,18 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -37,18 +37,27 @@ class MainActivity : ComponentActivity() {
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                     horizontalAlignment = Alignment.Start,
                 ) {
-
+                    CounterButton()
                     NameTextField()
+                    UserList()
                 }
             }
         }
     }
 
+    @Composable
+    fun CounterButton(modifier: Modifier = Modifier, viewModel: MainViewModel = viewModel()) {
+        Column() {
+            Button(onClick = { viewModel.incrementCounter() }) {
+                Text("Zwiększ")
+            }
+            Text("Licznik = ${viewModel.counter}")
+
+        }
+    }
 
     @Composable
-
     fun NameTextField(modifier: Modifier = Modifier, viewModel: MainViewModel = viewModel()) {
-
         Column {
             OutlinedTextField(
                 value = viewModel.getname,
@@ -63,9 +72,27 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-
 @Composable
-fun UserList(modifier: Modifier = Modifier, viewModel : MainViewModel = viewModel()){
-    Button(viewModel.addItem())
-
+fun UserList(modifier: Modifier = Modifier, viewModel: MainViewModel = viewModel()) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(
+            value = viewModel.newItemText,
+            onValueChange = { viewModel.newItemText = it },
+            label = { Text("Dodaj element") }
+        )
+        Button(onClick = { viewModel.addItem() }) {
+            Text("Dodaj")
+        }
+        LazyColumn {
+            items(viewModel.itemsList) { item ->
+                Row()
+                {
+                    Text(text = item)
+                    Button(onClick = { viewModel.itemsList.remove(item) }) {
+                        Text("Usuń")
+                    }
+                }
+            }
+        }
+    }
 }
