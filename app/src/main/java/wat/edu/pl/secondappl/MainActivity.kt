@@ -13,18 +13,31 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -43,17 +56,18 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val viewModel: MainViewModel = viewModel()
+            val todoViewModel: TodoViewModel = viewModel()
             val isDarkMode by viewModel.darkMode.collectAsState(initial = false)
 
             SecondApplTheme(darkTheme = isDarkMode) {
-                MainScreen(viewModel)
+                MainScreen(viewModel, todoViewModel)
             }
         }
     }
 }
 
 @Composable
-fun MainScreen(viewModel: MainViewModel) {
+fun MainScreen(viewModel: MainViewModel, todoViewModel: TodoViewModel) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -71,7 +85,7 @@ fun MainScreen(viewModel: MainViewModel) {
                     selected = currentRoute == "list",
                     onClick = { navController.navigate("list") },
                     label = { Text("Lista") },
-                    icon = { Icon(Icons.Default.List, null) }
+                    icon = { Icon(Icons.AutoMirrored.Filled.List, null) }
                 )
                 NavigationBarItem(
                     selected = currentRoute == "settings",
@@ -84,7 +98,7 @@ fun MainScreen(viewModel: MainViewModel) {
     ) { innerPadding ->
         NavHost(navController, "home", Modifier.padding(innerPadding)) {
             composable("home") { HomeScreen() }
-            composable("list") { ListScreen() }
+            composable("list") { ListScreen(todoViewModel) }
             composable("settings") { SettingsScreen(viewModel) }
         }
     }
@@ -99,22 +113,98 @@ fun HomeScreen() {
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text("Witaj!", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("To jest homescreen", fontSize = 12.sp)
 
     }
 }
 
 @Composable
-fun ListScreen() {
-    val elementy = listOf("Element 1", "Element 2", "Element 3", "Element 4", "Element 5")
+fun ListScreen(viewModel: TodoViewModel) {
+    var showDialog by remember { mutableStateOf(false) }
+    val todos by viewModel.todos.collectAsState(initial = emptyList())
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+    Scaffold(
+        floatingActionButton = {
+            FloatingActionButton(onClick = { showDialog = true }) {
+                Icon(Icons.Default.Add, contentDescription = "Dodaj zadanie")
+            }
+        }
+    ) { innerPadding ->
+        if (showDialog) {
+            AddTodoDialog(
+                onDismiss = { showDialog = false },
+                onConfirm = { title ->
+                    viewModel.add(title)
+                    showDialog = false
+                }
+            )
+        }
+
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(todos, key = { it.id }) { todo ->
+                TodoItem(todo = todo, onDelete = { viewModel.delete(todo) })
+            }
+        }
+    }
+}
+
+@Composable
+fun AddTodoDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var text by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Nowe zadanie") },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                label = { Text("Tytuł zadania") },
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (text.isNotBlank()) {
+                        onConfirm(text)
+                    }
+                }
+            ) {
+                Text("Dodaj")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Anuluj")
+            }
+        }
+    )
+}
+
+@Composable
+fun TodoItem(todo: TodoEntity, onDelete: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        items(elementy) { item ->
-            Text(text = item, fontSize = 20.sp)
+        Row(
+            modifier = Modifier
+                .padding(16.dp)
+                .fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(text = todo.title, fontSize = 20.sp)
+            IconButton(onClick = onDelete) {
+                Icon(Icons.Default.Delete, contentDescription = "Usuń")
+            }
         }
     }
 }
