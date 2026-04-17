@@ -23,9 +23,9 @@ class TodoViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun delete(todo: TodoEntity) {
-        viewModelScope.launch {
-            repository.removeTodo(todo)
-        }
+    fun delete(title: TodoEntity) {
+    viewModelScope.launch {
+        repository.removeTodo(title)
+    }
     }
 }
